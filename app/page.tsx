@@ -1,7 +1,5 @@
+import Dashboard from "./components/Dashboard";
+
 export default function Home() {
-  return (
-    <div>
-      <div>Test</div>
-    </div>
-  );
+  return <Dashboard />;
 }
