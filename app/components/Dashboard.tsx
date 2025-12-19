@@ -17,11 +17,11 @@ type VulnerabilityRisk = {
 const BASE_URL = "https://45dd4b13-a54d-424a-ba8f-146262bdb45d.mock.pstmn.io";
 
 const SEVERITY_WEIGHT: Record<string, number> = {
-  CRITICAL: 4,
-  HIGH: 3,
-  MEDIUM: 2,
-  LOW: 1,
-  UNKNOWN: 0.5,
+  Critical: 4,
+  High: 3,
+  Medium: 2,
+  Low: 1,
+  Unknown: 0.5,
 };
 
 function calculateExposure(
@@ -58,11 +58,9 @@ export default function Dashboard() {
         const devices = devicesRes.value;
         const vulns = vulnsRes.vulnerabilities;
 
-        // Index vulnerabilities by CVE ID
         const vulnMap = new Map<string, any>();
         vulns.forEach((v: any) => vulnMap.set(v.cve.id, v));
 
-        // Aggregate by CVE
         const resultMap = new Map<string, VulnerabilityRisk>();
 
         devices.forEach((device: any) => {
@@ -145,15 +143,23 @@ export default function Dashboard() {
   }, []);
 
   const filteredAndSorted = useMemo(() => {
-    return (
-      data
-        .filter((v) =>
-          severityFilter === "ALL" ? true : v.severity === severityFilter
-        )
-        .filter((v) => v.affectedMachines.length >= minMachines)
-        //@ts-ignore
-        .sort((a, b) => b[sortBy] - a[sortBy])
-    );
+    return data
+      .filter((v) =>
+        severityFilter === "ALL" ? true : v.severity === severityFilter
+      )
+      .filter((v) => v.affectedMachines.length >= minMachines)
+      .sort((a, b) => {
+        console.log("a.severity", a.severity);
+        console.log("b.severity", b.severity);
+        if (sortBy === "severity") {
+          // Sort by severity weight (high → low)
+          return (
+            (SEVERITY_WEIGHT[b.severity] ?? 0) -
+            (SEVERITY_WEIGHT[a.severity] ?? 0)
+          );
+        }
+        return (b[sortBy] as number) - (a[sortBy] as number);
+      });
   }, [data, severityFilter, minMachines, sortBy]);
 
   if (loading) return <p className="p-6">Loading vulnerabilities…</p>;
