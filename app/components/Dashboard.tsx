@@ -11,6 +11,7 @@ type VulnerabilityRisk = {
   score: number;
   affectedMachines: string[];
   exposure: number;
+  tooltip: any;
 };
 
 const BASE_URL = "https://45dd4b13-a54d-424a-ba8f-146262bdb45d.mock.pstmn.io";
@@ -86,6 +87,16 @@ export default function Dashboard() {
 
             const severity = device.severity || "UNKNOWN";
 
+            // Additional tooltip data
+            const vector = scoreData?.cvssData?.vectorString ?? "";
+            const baseSeverity = scoreData?.baseSeverity ?? "UNKNOWN";
+            const weaknesses = vuln?.cve?.weaknesses
+              ?.map((w: any) => w.description?.[0]?.value)
+              .filter(Boolean);
+            const references = vuln?.cve?.references?.map((r: any) => r.url);
+            const published = vuln?.cve?.published;
+            const lastModified = vuln?.cve?.lastModified;
+
             resultMap.set(cveId, {
               cveId,
               severity,
@@ -93,6 +104,14 @@ export default function Dashboard() {
               score,
               affectedMachines: [],
               exposure: 0,
+              tooltip: {
+                vector,
+                baseSeverity,
+                weaknesses,
+                references,
+                published,
+                lastModified,
+              },
             });
           }
 
@@ -189,20 +208,72 @@ export default function Dashboard() {
         <tbody>
           {filteredAndSorted.map((v) => (
             <tr key={v.cveId}>
-              <td className="border p-2 flex gap-2">
-                <div>{v.cveId}</div>
-                <div className="relative group">
-                  <Image
-                    src={infoIcon}
-                    alt="info"
-                    className="w-4 h-4 cursor-pointer"
-                  />
+              <td className="border p-2">
+                <div className="relative inline-block group">
+                  <div className="flex gap-2 items-center">
+                    <Image
+                      src={infoIcon}
+                      alt="info"
+                      className="w-4 h-4 cursor-pointer"
+                    />
+                    <div>{v.cveId}</div>
+                  </div>
 
-                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block w-64 bg-gray-800 text-white text-xs p-2 rounded shadow-lg z-10">
-                    {v.description}
+                  <div className="absolute bottom-full transform -translate-x-4 translate-y-2 mb-2 hidden group-hover:block w-64 bg-gray-800 text-white text-xs p-2 rounded shadow-lg z-10 whitespace-pre-line">
+                    <div>
+                      <strong>Description:</strong> {v.description}
+                    </div>
+                    {v.tooltip?.baseSeverity && (
+                      <div>
+                        <strong>Severity:</strong> {v.tooltip.baseSeverity}
+                      </div>
+                    )}
+                    {v.tooltip?.vector && (
+                      <div>
+                        <strong>CVSS Vector:</strong> {v.tooltip.vector}
+                      </div>
+                    )}
+                    {v.tooltip?.weaknesses && (
+                      <div>
+                        <strong>Weakness:</strong>{" "}
+                        {v.tooltip.weaknesses.join(", ")}
+                      </div>
+                    )}
+                    {v.tooltip?.references && (
+                      <div>
+                        <strong>References:</strong>
+                        <ul className="list-disc ml-4">
+                          {v.tooltip.references.map((ref: any, i: number) => (
+                            <li key={i}>
+                              <a
+                                href={ref}
+                                target="_blank"
+                                className="underline"
+                                rel="noopener noreferrer"
+                              >
+                                {ref}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {v.tooltip?.published && (
+                      <div>
+                        <strong>Published:</strong>{" "}
+                        {new Date(v.tooltip.published).toLocaleDateString()}
+                      </div>
+                    )}
+                    {v.tooltip?.lastModified && (
+                      <div>
+                        <strong>Last Modified:</strong>{" "}
+                        {new Date(v.tooltip.lastModified).toLocaleDateString()}
+                      </div>
+                    )}
                   </div>
                 </div>
               </td>
+
               <td className="border p-2">{v.severity}</td>
               <td className="border p-2">{v.exposure.toFixed(0)}</td>
               <td className="border p-2">{v.affectedMachines.length}</td>
